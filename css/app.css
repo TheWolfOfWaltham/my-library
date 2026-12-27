@@ -67,17 +67,18 @@ dialog{margin:auto;padding:22px;width:min(760px,calc(100vw - 24px));max-height:m
 
 /* Reader */
 #u-reader{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--desk) 88%,#fff),var(--desk) 60%,#0a0503);overflow:hidden;touch-action:none;-webkit-touch-callout:none}
+/* Hidden pages wait off to the side. Hiding them with visibility or opacity makes Safari lay out the
+   whole chapter again on every page turn, and so does any style here that text inherits. */
 #u-stage{position:absolute;transform-origin:0 0;box-shadow:0 14px 44px #000a,0 0 0 1px #0004;background:var(--paper);touch-action:none;-webkit-tap-highlight-color:transparent}
 #u-stage.u-two{box-shadow:0 14px 44px #000a,4px 0 0 -1px color-mix(in srgb,var(--paper) 82%,#5a4630),-4px 0 0 -1px color-mix(in srgb,var(--paper) 82%,#5a4630),7px 1px 0 -2px color-mix(in srgb,var(--paper) 68%,#5a4630),-7px 1px 0 -2px color-mix(in srgb,var(--paper) 68%,#5a4630)}
-#u-stage.u-drag,#u-stage.u-drag *{user-select:none!important;-webkit-user-select:none!important}
-.u-pane{position:absolute;inset:0;background:var(--paper);color:var(--ink);overflow:hidden;transform-origin:0 0;visibility:hidden}.u-pane.u-on{visibility:visible}.u-pane:not(.u-cur){pointer-events:none;user-select:none;-webkit-user-select:none}
+.u-pane{position:absolute;inset:0;background:var(--paper);color:var(--ink);overflow:hidden;transform-origin:0 0;transform:translate3d(-300vw,0,0);contain:layout paint style}.u-pane.u-on{transform:none}
 .u-two .u-pane::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0000 41%,#0001 46%,#0004 49.9%,#0003 50.1%,#0001 53%,#0000 58%)}
-.u-blank{position:absolute;inset:0;background:linear-gradient(90deg,#0001,#0000 20%),color-mix(in srgb,var(--paper) 94%,#6b5136);transform-origin:0 0;visibility:hidden}.u-blank.u-on{visibility:visible}
+.u-blank{position:absolute;inset:0;background:linear-gradient(90deg,#0001,#0000 20%),color-mix(in srgb,var(--paper) 94%,#6b5136);transform-origin:0 0;transform:translate3d(-300vw,0,0);pointer-events:none}.u-blank.u-on{transform:none}
 .u-sh{position:absolute;inset:0;pointer-events:none;z-index:6}
-.u-scroll{position:absolute;left:0;right:0;overflow:hidden}.u-flow{position:relative;height:100%}.u-cols{height:100%;column-fill:auto;-webkit-column-fill:auto}
+.u-scroll{position:absolute;left:0;right:0;overflow:hidden;contain:strict}.u-flow{position:relative;height:100%}.u-cols{height:100%;column-fill:auto;-webkit-column-fill:auto}
 .u-hls{position:absolute;inset:0;pointer-events:none;mix-blend-mode:var(--blend)}.u-hls i{position:absolute;border-radius:2px}.u-hls i.u-n{border-bottom:2px solid var(--act)}.u-hls i.u-flash{background:var(--gilt)!important;opacity:.7}
 
-.u-rib{position:absolute;top:0;width:24px;height:64px;background:linear-gradient(90deg,#5d1416,#a02b2c 45%,#6d181a);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);z-index:5;pointer-events:none;filter:drop-shadow(0 2px 2px #0006)}
+.u-rib{position:absolute;top:0;width:24px;height:64px;background:linear-gradient(90deg,#5d1416,#a02b2c 45%,#6d181a);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);z-index:5;pointer-events:none}.u-rib[hidden]{display:block!important;opacity:0}
 .u-text{position:relative;font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);color:var(--ink);overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;user-select:text;-webkit-user-select:text}
 .u-text *{color:inherit!important;background-color:transparent!important;border-color:color-mix(in srgb,currentColor 35%,transparent)!important;max-width:100%}
 .u-text ::selection{background:color-mix(in srgb,var(--gilt) 60%,transparent)}

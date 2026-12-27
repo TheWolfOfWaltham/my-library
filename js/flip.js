@@ -53,6 +53,7 @@ class Pane{
   async textLayer(){const B=Reader.book,p0=this.p;for(let i=0;i<G.k;i++){const o=this.pp[i],p=p0+i;if(p>=this.n)continue;try{const pg=await B.page(p),tc=await pg.getTextContent(),c=await B.render(p);if(this.p!==p0||Reader.book!==B||!this.el.classList.contains('u-cur'))return;
         const w=parseFloat(c.at(i).width),v=pg.getViewport({scale:w/pg.getViewport({scale:1}).width});o.tl.replaceChildren();o.tl.style.setProperty('--scale-factor',v.scale);await pdfjsLib.renderTextLayer({textContentSource:tc,container:o.tl,viewport:v}).promise;if(this.p!==p0)return;o.ready=true;o.words=tc.items.some(x=>x.str?.trim())}catch{}}
     if(this.p===p0)this.marks(Reader.flash)}
+  empty(){this.c=-1;this.gl=null;this.text.replaceChildren();this.hls.replaceChildren();this.nodes=[];this.at=[];this.len=0;for(const x of[...this.h,...this.f])x.replaceChildren()}
   clear(){const s=this.el.style;s.transform=s.clipPath=s.opacity='';this.sh.style.background=''}
 }
 
@@ -63,7 +64,7 @@ const Curl={
   css:p=>p.length>2?'polygon('+p.map(q=>q[0].toFixed(1)+'px '+q[1].toFixed(1)+'px').join(',')+')':'polygon(0 0,0 0,0 0)',
   shade(dir,at,w,h,stops){const L=Math.abs(w*dir[0])+Math.abs(h*dir[1])||1,t=.5+((at[0]-w/2)*dir[0]+(at[1]-h/2)*dir[1])/L;return`linear-gradient(${Math.atan2(dir[0],-dir[1])}rad,${stops.map(([c,d])=>`${c} ${((t+d*G.W/L)*100).toFixed(2)}%`).join(',')})`},
   draw(over,under,flap,P,cy){const{W,H,SW,spine}=G,C=[W,cy],dx=C[0]-P.x,dy=C[1]-P.y,l=Math.hypot(dx,dy);
-    if(l<.5){over.el.style.clipPath='';flap.style.visibility='hidden';return}flap.style.visibility='';
+    if(l<.5){over.el.style.clipPath='';flap.style.transform='translate3d(-300vw,0,0)';return}
     const n=[dx/l,dy/l],m=[(C[0]+P.x)/2,(C[1]+P.y)/2],ms=[m[0]+spine,m[1]],lift=Math.min(1,l/(W*.5));
     over.el.style.clipPath=this.css(this.cut([[0,0],[SW,0],[SW,H],[0,H]],ms,n,true));
     under.sh.style.background=this.shade(n,ms,SW,H,[[`rgba(0,0,0,${.42*lift})`,0],[`rgba(0,0,0,${.14*lift})`,.06],['transparent',.2]]);

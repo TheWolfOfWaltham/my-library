@@ -11,12 +11,12 @@ const SCOPES='https://www.googleapis.com/auth/drive https://www.googleapis.com/a
 const L={idb:null,docs:new Map,subs:new Set,changed:new Set,
   open(){return this.idb??=new Promise((ok,no)=>{const r=indexedDB.open('standalone-library',1);r.onupgradeneeded=()=>{for(const s of['docs','blobs','kv','orig'])r.result.createObjectStore(s)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async tx(store,mode,fn){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction(store,mode);let r;try{r=fn(t.objectStore(store))}catch(e){no(e);return}t.oncomplete=()=>ok(r&&'result'in r?r.result:undefined);t.onerror=t.onabort=()=>no(t.error||new Error('Storage failed'))})},
-  async entries(store,withValues=true){const db=await this.open();return new Promise((ok,no)=>{const out=[],r=db.transaction(store).objectStore(store).openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return ok(out);out.push([c.key,withValues?c.value:null]);c.continue()};r.onerror=()=>no(r.error)})},
+  async entries(store,withValues=true){const db=await this.open();return new Promise((ok,no)=>{const out=[],r=db.transaction(store).objectStore(store)[withValues?'openCursor':'openKeyCursor']();r.onsuccess=()=>{const c=r.result;if(!c)return ok(out);out.push([c.key,withValues?c.value:null]);c.continue()};r.onerror=()=>no(r.error)})},
   kv:{get:k=>L.tx('kv','readonly',s=>s.get(k)),set:(k,v)=>L.tx('kv','readwrite',s=>s.put(v,k))},
   async load(){for(const[k,v]of await this.entries('docs'))this.docs.set(k,v)},
   // A record is {d: data, at: time, del: 1 when deleted}. The newest record wins when devices merge.
   async write(path,data,del){const prev=this.docs.get(path),rec={d:del?null:structuredClone(data),at:Math.max(Date.now(),(prev?.at||0)+1)};if(del)rec.del=1;
-    this.docs.set(path,rec);await this.tx('docs','readwrite',s=>s.put(rec,path));this.ping(path);Sync.soon()},
+    this.docs.set(path,rec);await this.tx('docs','readwrite',s=>s.put(rec,path));this.ping(path);Sync.soon(/^(pos|days)\//.test(path)?25000:4000)},
   async take(path,rec){this.docs.set(path,rec);await this.tx('docs','readwrite',s=>s.put(rec,path));this.ping(path)},
   ping(path){this.changed.add(path.split('/')[0]);if(this.changed.size===1)queueMicrotask(()=>{const c=new Set(this.changed);this.changed.clear();for(const s of this.subs)if(c.has(s.c))try{s.n(s.q.pick())}catch(e){console.error(e)}})},
   ready:null
@@ -40,7 +40,7 @@ const DB={doc:ref,collection:c=>query(c)};
 const hex=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const ASSETS={
   async upload(blob,o){const type=o?.type||blob.type,id=hex();await L.tx('blobs','readwrite',s=>s.put({b:blob,t:type,s:blob.size,at:Date.now()},id));Sync.soon();return{id,url:'_blob/'+id,sizeBytes:blob.size,contentType:type}},
-  async list(){const assets=[];let bytes=0;for(const[id,v]of await L.entries('blobs')){bytes+=v.s;assets.push({id,url:'_blob/'+id,contentType:v.t,sizeBytes:v.s,createdAt:new Date(v.at).toISOString()})}
+  async list(){const assets=[];let bytes=0;for(const[id]of await L.entries('blobs',false)){const r=L.docs.get('_blobs/'+id),v=r&&!r.del?{s:r.d.s,t:r.d.t,at:r.at}:await L.tx('blobs','readonly',s=>s.get(id));if(!v)continue;bytes+=v.s;assets.push({id,url:'_blob/'+id,contentType:v.t,sizeBytes:v.s,createdAt:new Date(v.at).toISOString()})}
     let max=4*1024**3;try{const e=await navigator.storage.estimate();if(e.quota)max=e.quota}catch{}
     return{assets,usage:{files:assets.length,bytes,maxFiles:1e6,maxBytes:max}}},
   // The Drive copy goes on the next sync. Nothing is touched in the EPUBs/PDFs folder.
@@ -52,7 +52,8 @@ window.claude={use:async n=>{await L.ready;return n==='db'?DB:n==='assets'?ASSET
 const Sync={BIG:5*1024*1024,token:null,exp:0,state:'idle',err:'',last:0,busy:false,again:false,checked:false,folder:null,dataId:null,timer:null,
   setup:()=>!!CFG.clientId,
   live(){return navigator.onLine&&this.token&&Date.now()<this.exp-60000},
-  soon(ms=4000){clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),ms)},
+  // Places and reading time change constantly, so they wait longer than notes do. The sooner request wins.
+  soon(ms=4000){const at=Date.now()+ms;if(this.timer&&this.due<=at)return;clearTimeout(this.timer);this.due=at;this.timer=setTimeout(()=>{this.timer=null;this.run()},ms)},
   async api(path,o={}){if(!this.live())throw{code:'auth',message:'Google Drive needs to be connected again.'};
     const r=await fetch(CFG.api+path,{method:o.method||'GET',body:o.body,headers:{Authorization:'Bearer '+this.token,...(o.headers||{})}});
     if(r.status===401){this.token=null;await L.kv.set('token',null);throw{code:'auth',message:'Google sign-in expired. Press Connect Drive.'}}
@@ -71,7 +72,7 @@ const Sync={BIG:5*1024*1024,token:null,exp:0,state:'idle',err:'',last:0,busy:fal
   // The sign-in code loads early: Safari blocks a sign-in window that opens long after the tap.
   async start(){this.seen=await L.kv.get('signedIn');const early=()=>{if(this.setup()&&navigator.onLine)this.script().catch(()=>{})};early();addEventListener('online',early);const t=await L.kv.get('token');if(t&&t.exp>Date.now()+60000){this.token=t.token;this.exp=t.exp}this.show();
     addEventListener('online',()=>{this.show();this.run()});addEventListener('offline',()=>this.show());
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.run()});setInterval(()=>{if(!document.hidden)this.run()},60000);this.run()},
+    document.addEventListener('visibilitychange',()=>{this.run()});setInterval(()=>{if(!document.hidden)this.run()},60000);this.run()},
   script(){return this.gis??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=CFG.gsi;s.onload=ok;s.onerror=()=>{this.gis=null;no({message:'Google sign-in could not load. Check your connection.'})};document.head.append(s)})},
   // Google shows its own sign-in window. The token lasts about an hour, then Drive asks again.
   async connect(){if(!this.setup())return toast('Google Drive is not set up for this copy of the app yet.');if(!navigator.onLine)return toast('Connect to the internet to sign in to Google Drive.');
@@ -95,9 +96,10 @@ const Sync={BIG:5*1024*1024,token:null,exp:0,state:'idle',err:'',last:0,busy:fal
       // Match notes and places with the copy of the library inside Claude. A problem here never stops the main sync.
       if(typeof Bridge!=='undefined'&&Bridge.set())try{await Bridge.pass();Bridge.state='ok';Bridge.err=''}catch(e){if(e.code==='auth')throw e;Bridge.state='err';Bridge.err=problem(e)}
       // 2. Send book pieces this device made.
-      for(const[id,v]of await L.entries('blobs')){const d=L.docs.get('_blobs/'+id);if(d){if(d.del||d.d.rm)await L.tx('blobs','readwrite',s=>s.delete(id));continue}this.note(`Uploading ${mb(v.s)}`);
+      // Only the names are listed here. Reading every stored book on each sync can crash an iPad.
+      for(const[id]of await L.entries('blobs',false)){const d=L.docs.get('_blobs/'+id);if(d){if(d.del||d.d.rm)await L.tx('blobs','readwrite',s=>s.delete(id));continue}const v=await L.tx('blobs','readonly',s=>s.get(id));if(!v)continue;this.note(`Uploading ${mb(v.s)}`);
         const f=await this.send({name:id,parents:['appDataFolder']},v.b.type?v.b:new Blob([v.b],{type:v.t}));
-        if(!await L.tx('blobs','readonly',s=>s.get(id))){await this.api('/drive/v3/files/'+f,{method:'DELETE',gone:1});continue}
+        if(!await L.tx('blobs','readonly',s=>s.getKey(id))){await this.api('/drive/v3/files/'+f,{method:'DELETE',gone:1});continue}
         await L.write('_blobs/'+id,{f,t:v.t,s:v.s})}
       // 3. Remove pieces of books you removed.
       for(const[p,r]of L.docs)if(p.startsWith('_blobs/')&&!r.del&&r.d.rm===1){await this.api('/drive/v3/files/'+r.d.f,{method:'DELETE',gone:1});await L.write(p,null,true)}
