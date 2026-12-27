@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="day"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My library</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,700;1,400&family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400&display=swap">
+<link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/reader.css">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<meta name="theme-color" content="#23382e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Library">
+<style>#u-sync[data-state=err]{border-color:#d9776d;color:#ffd3cc}.u-list span.u-go{flex:1;min-width:0;padding:12px 4px;overflow-wrap:anywhere}.u-list span.u-go small{display:block;font-size:14px;color:var(--faint)}</style>
+</head><body>
+<main id="u-library">
+  <header id="u-top"><h1>My library</h1>
+    <div id="u-tools">
+      <input id="u-find" class="u-in" type="search" placeholder="Search title or author" aria-label="Search title or author" autocomplete="off">
+      <select id="u-sort" class="u-in" aria-label="Sort books"><option value="read">Last read</option><option value="title">Title</option><option value="author">Author</option></select>
+      <select id="u-which" class="u-in" aria-label="Show shelves"><option value="all">All shelves</option><option value="general">General</option></select>
+      <button id="u-cat" class="u-btn u-quiet" type="button">Catalogue</button>
+      <button id="u-add" class="u-btn" type="button">Add Book</button>
+      <input id="u-file" type="file" multiple hidden accept=".epub,.pdf,application/epub+zip,application/pdf">
+    </div></header>
+  <p id="u-note" role="status">Opening your library…</p>
+  <section id="u-case" aria-label="Bookshelves"></section>
+  <footer id="u-table">
+    <button id="u-lamp" type="button" aria-label="Change the light"><svg viewBox="0 0 150 170" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7a58"/><stop offset=".55" stop-color="#175238"/><stop offset="1" stop-color="#0d3323"/></linearGradient><linearGradient id="lb" x1="0" x2="1"><stop offset="0" stop-color="#7d5a22"/><stop offset=".4" stop-color="#e9cd86"/><stop offset="1" stop-color="#80591f"/></linearGradient></defs><path class="u-beam" d="M22 62 L0 170 H150 L128 62Z"/><rect x="71" y="52" width="8" height="98" fill="url(#lb)"/><path d="M40 160q0-14 35-14t35 14z" fill="url(#lb)"/><path d="M26 22q49-18 98 0l14 40H12z" fill="url(#lg)"/><path d="M34 27q40-12 60-9" stroke="#8fd0b0" stroke-width="3" fill="none" opacity=".5"/><rect x="12" y="60" width="126" height="5" rx="2" fill="url(#lb)"/><circle cx="75" cy="13" r="5" fill="url(#lb)"/><path d="M104 65v26" stroke="#d8ba70" stroke-width="1.5"/><circle cx="104" cy="93" r="3" fill="#e9cd86"/></svg><span id="u-lampname">Day</span></button>
+    <div id="u-current"></div>
+  </footer>
+  <div id="u-tray" aria-live="polite"></div>
+</main>
+<div id="u-take" hidden></div>
+<section id="u-reader" hidden aria-label="Reader">
+  <div id="u-stage"></div>
+  <div id="r-hd" class="r-over"></div><div id="r-ft" class="r-over"></div><div id="r-rib" class="u-rib" hidden></div><div id="r-inset"></div>
+  <button id="r-close" class="r-round" type="button" aria-label="Back to the shelves"></button>
+  <button id="r-lg" class="r-round" type="button" aria-label="Turn off line guide" hidden></button>
+  <button id="r-more" class="r-round" type="button" aria-label="Reading menu" aria-expanded="false"></button>
+  <div id="r-tip" role="note" hidden><b>Move the Line Guide</b><p>Tap a line to move the guide there, or drag it up and down.</p><button type="button" aria-label="Dismiss tip"></button></div>
+  <div id="r-mveil"></div>
+  <nav id="r-menu" aria-label="Reading menu" inert>
+    <button id="r-toc" class="r-pill" type="button"><span></span></button>
+    <button id="r-notes" class="r-pill" type="button"><span>Bookmarks &amp; Notes</span><b>0</b></button>
+    <button id="r-find" class="r-pill" type="button"><span>Search Book</span></button>
+    <button id="r-set" class="r-pill" type="button"><span>Themes &amp; Settings</span></button>
+    <div class="r-four"><button id="r-share" class="r-pill" type="button" aria-label="Copy page reference"></button><button id="r-lock" class="r-pill" type="button" aria-label="Lock to one page" aria-pressed="false"></button><button id="r-guide" class="r-pill" type="button" aria-label="Line guide" aria-pressed="false"></button><button id="r-mark" class="r-pill" type="button" aria-label="Bookmark this page" aria-pressed="false"></button></div>
+  </nav>
+  <div id="r-veil"></div>
+  <section id="s-toc" class="r-sheet r-full" role="dialog" aria-label="Contents" inert><header class="r-grab"><div id="s-cov"></div><div class="r-bk"><b></b><p></p></div><button class="r-round r-shut" type="button" aria-label="Close contents"></button></header>
+    <div class="r-place"><input id="r-slide" type="range" min="0" max="1000" step="1" aria-label="Place in book"><p id="r-where"></p></div><div class="r-list"></div></section>
+  <section id="s-find" class="r-sheet r-full" role="dialog" aria-label="Search book" inert><header class="r-grab"><div class="r-mid">Search Book</div></header><p id="s-info" role="status"></p><div class="r-list"></div><form><label><input id="s-q" type="search" placeholder="In this book" aria-label="Search in this book" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><button type="button" class="r-round r-shut" aria-label="Close search"></button></form></section>
+  <section id="s-set" class="r-sheet r-cardy" role="dialog" aria-label="Themes and settings" inert>
+    <div class="r-glass r-grab"><h2>Themes &amp; Settings</h2><button class="r-round r-shut" type="button" aria-label="Close themes"></button>
+      <div class="r-segs"><div class="r-seg"><button id="r-small" type="button" aria-label="Smaller text">A</button><s></s><button id="r-big" type="button" aria-label="Larger text">A</button></div><div class="r-seg r-two"><button id="r-turn" type="button" aria-label="Page turn style" aria-haspopup="menu"></button><button id="r-look" type="button" aria-label="Appearance" aria-haspopup="menu"></button></div></div>
+      <div id="r-dots" aria-hidden="true"></div><div class="r-bright"><input id="r-dimmer" type="range" min="15" max="100" value="100" aria-label="Brightness"></div></div>
+    <div class="r-grid"><div id="r-tiles"></div><label id="r-raw" class="r-r" hidden>Keep original PDF colours<input type="checkbox" class="r-sw"></label><button id="r-custom" type="button">Customize</button></div>
+  </section>
+  <div id="r-pveil" hidden></div><div id="r-popm" role="menu" hidden></div>
+  <section id="s-cust" class="r-sheet r-full" role="dialog" aria-label="Customize theme" inert>
+    <div class="r-prev r-grab"><header><button id="c-x" type="button" class="r-round" aria-label="Discard changes"></button><b>Customize Theme</b><button id="c-ok" type="button" class="r-round" aria-label="Save changes"></button></header><div id="c-sample"><h3>Aa</h3><p></p></div></div>
+    <div class="r-list r-opts" id="c-opts"><h4>Text</h4><div class="r-box"><button id="o-font" type="button" class="r-r"><i class="r-ic r-ser">Aa</i>Font<em></em></button><label class="r-r"><i class="r-ic">B</i>Bold Text<input type="checkbox" class="r-sw" id="o-bold"></label></div>
+      <h4>Accessibility &amp; Layout Options</h4><div class="r-box"><label class="r-r">Customize<input type="checkbox" class="r-sw" id="o-on"></label><div id="o-sl"></div></div>
+      <div class="r-box"><label class="r-r">Justify Text<input type="checkbox" class="r-sw" id="o-just"></label></div><button id="o-reset" type="button">Reset Theme</button></div>
+    <div id="c-fonts" class="r-list r-opts" hidden></div>
+  </section>
+  <div id="r-dim"></div>
+  <div id="u-pop" class="u-card" hidden></div>
+  <div id="u-ask-pos" class="u-card" role="status" hidden></div>
+</section>
+<dialog id="u-panel" class="u-card"><div class="u-dh"><h2 id="u-panel-t"></h2><button id="u-panel-x" class="u-btn u-quiet" type="button">Close</button></div><div id="u-panel-b"></div></dialog>
+<dialog id="u-ask" class="u-card"><h2 id="u-ask-t"></h2><p id="u-ask-p"></p><form method="dialog"><button id="u-ask-n" class="u-btn u-quiet" value="no"></button><button id="u-ask-y" class="u-btn" value="yes"></button></form></dialog>
+<div id="u-drop" hidden>Drop EPUB or PDF files to add them</div>
+<div id="u-toast" role="status" hidden></div>
+<script src="lib/jszip.min.js"></script><script src="lib/purify.min.js"></script><script src="lib/pdf.min.js"></script>
+<script src="config.js"></script><script src="js/local.js"></script><script src="js/store.js"></script><script src="js/import.js"></script><script src="js/flip.js"></script><script src="js/reader.js"></script><script src="js/screen.js"></script><script src="js/library.js"></script><script src="js/standalone.js"></script>
+</body></html>
