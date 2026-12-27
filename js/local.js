@@ -92,6 +92,8 @@ const Sync={BIG:5*1024*1024,token:null,exp:0,state:'idle',err:'',last:0,busy:fal
       const df=await this.find("name='library.json' and trashed=false",'appDataFolder');this.dataId=df[0]?.id||null;
       const remote=this.dataId?(await this.api(`/drive/v3/files/${this.dataId}?alt=media`,{raw:true}).then(r=>r.json()).catch(()=>({docs:{}}))).docs||{}:{};
       for(const[p,r]of Object.entries(remote)){const l=L.docs.get(p);if(!l||r.at>l.at){await L.take(p,r);if(p.startsWith('_blobs/')&&(r.del||r.d?.rm))await L.tx('blobs','readwrite',s=>s.delete(p.slice(7)))}}
+      // Match notes and places with the copy of the library inside Claude. A problem here never stops the main sync.
+      if(typeof Bridge!=='undefined'&&Bridge.set())try{await Bridge.pass();Bridge.state='ok';Bridge.err=''}catch(e){if(e.code==='auth')throw e;Bridge.state='err';Bridge.err=problem(e)}
       // 2. Send book pieces this device made.
       for(const[id,v]of await L.entries('blobs')){const d=L.docs.get('_blobs/'+id);if(d){if(d.del||d.d.rm)await L.tx('blobs','readwrite',s=>s.delete(id));continue}this.note(`Uploading ${mb(v.s)}`);
         const f=await this.send({name:id,parents:['appDataFolder']},v.b.type?v.b:new Blob([v.b],{type:v.t}));

@@ -42,6 +42,17 @@ async function fromDrive(){
     if(!navigator.onLine)return toast('You’re offline. Everything is saved on this device and syncs when you’re back online.',null,null,6000);
     if(!Sync.live())return Sync.connect();
     if(Sync.state==='err')return toast(Sync.err,'Try again',()=>Sync.run(),10000);
-    toast(Sync.last?'Last synced at '+new Date(Sync.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'Syncing now.','Sync now',()=>Sync.run())}});
+    toast(Sync.last?'Last synced at '+new Date(Sync.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.'+(Bridge.state==='err'?' Notes from the Claude app could not be matched. '+Bridge.err:''):'Syncing now.','Sync now',()=>Sync.run())}});
   tools.insertBefore(el('button',{id:'u-drive',class:'u-btn u-quiet',type:'button',textContent:'From Drive',onclick:fromDrive}),$('u-add'));
-  tools.insertBefore(sync,$('u-cat'));Sync.start()}
+  tools.insertBefore(sync,$('u-cat'));
+  // Two-way sync with the copy inside Claude. Sync.run in local.js decides when a pass happens.
+  let own=[],sent=null;const NOTE='Notes from the offline My library app. The copy inside Claude reads them from this file’s description.';
+  Bridge.start({auto:false,kick:()=>Sync.soon(1500),
+    async read(){const fs=await Sync.api(`/drive/v3/files?q=${encodeURIComponent(`name contains 'My library sync' and trashed=false and 'me' in owners`)}&pageSize=100&fields=files(id,name,description,modifiedTime)`).then(r=>r.files||[]);
+      own=fs.filter(f=>f.name.startsWith(Bridge.NAMES.offline));return Bridge.unpack(fs.filter(f=>f.name.startsWith(Bridge.NAMES.claude)).map(f=>f.description))},
+    async write(text,h){sent??=await L.kv.get('bridge');if(own.length&&sent===h)return;const parts=await Bridge.pack(text);
+      for(let i=0;i<parts.length;i++){const name=Bridge.NAMES.offline+(i?' '+(i+1):'');let id=own.find(f=>f.name===name)?.id;
+        if(!id){id=await Sync.send({name,parents:['root']},new Blob([NOTE],{type:'text/plain'}));own.push({id,name})}
+        await Sync.api(`/drive/v3/files/${id}?fields=id`,{method:'PATCH',body:JSON.stringify({description:parts[i]}),headers:{'Content-Type':'application/json'}})}
+      sent=h;await L.kv.set('bridge',h)}});
+  Sync.start()}

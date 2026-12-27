@@ -2,9 +2,9 @@
 // (the _blob/ addresses the reader asks for) from this device, or from Google Drive when a
 // piece has not been downloaded here yet.
 'use strict';
-const VERSION='v2';
+const VERSION='v3';
 const SHELL=['./','index.html','manifest.json','icon-180.png','icon-512.png','config.js','css/app.css','css/reader.css','fonts/reader.woff2','fonts/reader-italic.woff2',
-  'js/local.js','js/store.js','js/import.js','js/flip.js','js/reader.js','js/screen.js','js/library.js','js/standalone.js',
+  'js/local.js','js/store.js','js/import.js','js/flip.js','js/reader.js','js/screen.js','js/library.js','js/bridge.js','js/standalone.js',
   'lib/jszip.min.js','lib/purify.min.js','lib/pdf.min.js','lib/pdf.worker.min.js','lib/pdf-lib.min.js'];
 const FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
